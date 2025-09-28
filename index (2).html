@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中学野球 成績管理</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 10px;
+  background: #fdfdfd;
+}
+h1 {
+  color: #333;
+  font-size: 1.4em;
+  text-align: center;
+  margin-bottom: 15px;
+}
+h2 {
+  font-size: 1.2em;
+  margin-top: 20px;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  margin-top: 10px;
+  font-size: 0.9em;
+}
+th, td {
+  border: 1px solid #ccc;
+  padding: 6px;
+  text-align: center;
+}
+th {
+  background-color: #f2f2f2;
+}
+tr:nth-child(even) {
+  background: #fafafa;
+}
+tfoot td {
+  font-weight: bold;
+  background: #eaf4ff;
+}
+input[type="number"] {
+  width: 60px;
+  padding: 3px;
+  text-align: center;
+}
+select, button {
+  margin: 8px 3px;
+  padding: 6px 10px;
+  font-size: 0.9em;
+}
+button {
+  display: inline-block;
+  min-width: 120px;
+  border: none;
+  background: #007bff;
+  color: white;
+  border-radius: 4px;
+}
+button:hover {
+  background: #0056b3;
+}
+.table-container {
+  overflow-x: auto;
+}
+</style>
+</head>
+<body>
+<h1>⚾ 中学野球 成績管理</h1>
+
+<label>試合設定:
+<select id="inningSetting" onchange="calculateAll()">
+<option value="7">7イニング制（中学野球）</option>
+<option value="9">9イニング制（高校・プロ）</option>
+</select>
+</label>
+
+<!-- 打撃成績 -->
+<h2>打撃成績</h2>
+<div class="table-container">
+<table id="battingTable">
+<thead>
+<tr>
+<th>試合</th>
+<th>打数</th>
+<th>安打</th>
+<th>四球</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第1試合</td>
+<td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+<td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+<td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+</tr>
+</tbody>
+<tfoot>
+<tr>
+<td>累計</td>
+<td id="totalAB">0</td>
+<td id="totalH">0</td>
+<td id="totalBB">0</td>
+</tr>
+<tr>
+<td colspan="4">
+打率: <span id="battingAvg">0.000</span>　
+出塁率: <span id="obp">0.000</span>
+</td>
+</tr>
+</tfoot>
+</table>
+</div>
+<button onclick="addBattingGame()">打撃試合追加</button>
+
+<!-- 投手成績 -->
+<h2>投手成績</h2>
+<div class="table-container">
+<table id="pitchingTable">
+<thead>
+<tr>
+<th>試合</th>
+<th>投球回数</th>
+<th>自責点</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>第1試合</td>
+<td><input type="number" value="0" step="0.1" min="0" oninput="calculateAll()"></td>
+<td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+</tr>
+</tbody>
+<tfoot>
+<tr>
+<td>累計</td>
+<td id="totalIP">0</td>
+<td id="totalER">0</td>
+</tr>
+<tr>
+<td colspan="3">
+防御率: <span id="era">0.00</span>
+</td>
+</tr>
+</tfoot>
+</table>
+</div>
+<button onclick="addPitchingGame()">投手試合追加</button>
+
+<br><br>
+<button onclick="resetData()">🗑️ データリセット</button>
+
+<script>
+let battingCount = 1;
+let pitchingCount = 1;
+
+// 打撃試合追加
+function addBattingGame() {
+  battingCount++;
+  const tbody = document.querySelector("#battingTable tbody");
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td>第${battingCount}試合</td>
+    <td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+    <td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+    <td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+  `;
+  tbody.appendChild(row);
+  saveData();
+}
+
+// 投手試合追加
+function addPitchingGame() {
+  pitchingCount++;
+  const tbody = document.querySelector("#pitchingTable tbody");
+  const row = document.createElement("tr");
+  row.innerHTML = `
+    <td>第${pitchingCount}試合</td>
+    <td><input type="number" value="0" step="0.1" min="0" oninput="calculateAll()"></td>
+    <td><input type="number" value="0" min="0" oninput="calculateAll()"></td>
+  `;
+  tbody.appendChild(row);
+  saveData();
+}
+
+// 打撃計算
+function calculateBatting() {
+  const rows = document.querySelectorAll("#battingTable tbody tr");
+  let totalAB = 0, totalH = 0, totalBB = 0;
+
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll("input");
+    const ab = parseInt(inputs[0].value) || 0;
+    const h = parseInt(inputs[1].value) || 0;
+    const bb = parseInt(inputs[2].value) || 0;
+    totalAB += ab;
+    totalH += h;
+    totalBB += bb;
+  });
+
+  document.getElementById("totalAB").innerText = totalAB;
+  document.getElementById("totalH").innerText = totalH;
+  document.getElementById("totalBB").innerText = totalBB;
+
+  const avg = totalAB > 0 ? (totalH / totalAB).toFixed(3) : "0.000";
+  document.getElementById("battingAvg").innerText = avg;
+
+  const obpDenom = totalAB + totalBB;
+  const obp = obpDenom > 0 ? ((totalH + totalBB) / obpDenom).toFixed(3) : "0.000";
+  document.getElementById("obp").innerText = obp;
+}
+
+// 投手計算
+function calculatePitching() {
+  const rows = document.querySelectorAll("#pitchingTable tbody tr");
+  let totalIP = 0, totalER = 0;
+
+  rows.forEach(row => {
+    const inputs = row.querySelectorAll("input");
+    const ip = parseFloat(inputs[0].value) || 0;
+    const er = parseInt(inputs[1].value) || 0;
+    totalIP += ip;
+    totalER += er;
+  });
+
+  document.getElementById("totalIP").innerText = totalIP.toFixed(1);
+  document.getElementById("totalER").innerText = totalER;
+
+  const inning = parseInt(document.getElementById("inningSetting").value);
+  const era = totalIP > 0 ? ((totalER * inning) / totalIP).toFixed(2) : "0.00";
+  document.getElementById("era").innerText = era;
+}
+
+// 全体計算
+function calculateAll() {
+  calculateBatting();
+  calculatePitching();
+  saveData();
+}
+
+// データ保存
+function saveData() {
+  localStorage.setItem("battingTable", document.querySelector("#battingTable tbody").innerHTML);
+  localStorage.setItem("pitchingTable", document.querySelector("#pitchingTable tbody").innerHTML);
+}
+
+// データ読み込み
+function loadData() {
+  const battingData = localStorage.getItem("battingTable");
+  const pitchingData = localStorage.getItem("pitchingTable");
+  if (battingData) document.querySelector("#battingTable tbody").innerHTML = battingData;
+  if (pitchingData) document.querySelector("#pitchingTable tbody").innerHTML = pitchingData;
+  calculateAll();
+}
+
+// データリセット
+function resetData() {
+  if (confirm("本当にデータを消去しますか？")) {
+    localStorage.clear();
+    location.reload();
+  }
+}
+
+window.onload = loadData;
+</script>
+</body>
+</html>
